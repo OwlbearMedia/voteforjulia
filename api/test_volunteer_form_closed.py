@@ -1,5 +1,9 @@
 """The closed volunteer form: `/send-email` refuses everything with a `410`."""
 
+import os
+import subprocess
+import sys
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -48,3 +52,29 @@ def test_closed_form_leaves_yard_sign_alone(client):
         response = client.post("/yard-sign", json={})
 
     assert response.status_code == 429
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, "False"), ("false", "False"), ("true", "True")],
+)
+def test_the_environment_decides_whether_the_form_is_open(value, expected):
+    # In a fresh interpreter, because the flag is read at import and every other
+    # test patches it: without this, the suite would still pass if the default
+    # flipped to open or the variable stopped being read. Same pattern as the
+    # import-time tests in test_config.py.
+    env = dict(os.environ, EMAIL_ADDRESS="a@b.com", EMAIL_PASSWORD="x")
+    env.pop("VOLUNTEER_FORM_OPEN", None)
+    if value is not None:
+        env["VOLUNTEER_FORM_OPEN"] = value
+
+    result = subprocess.run(
+        [sys.executable, "-c", "import api.app as m; print(m._VOLUNTEER_FORM_OPEN)"],
+        env=env,
+        cwd=Path(__file__).resolve().parent.parent,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == expected
