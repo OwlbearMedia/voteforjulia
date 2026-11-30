@@ -697,6 +697,17 @@ _ORIGIN_ENFORCED = env_bool("ORIGIN_ENFORCED", True)
 # Attacker-chosen text on its way to a log line.
 _MAX_LOGGED_ORIGIN_CHARS = 128
 
+# The volunteer form is closed: the campaign is over and only bots still post
+# to it. Closed by default so a release is enough to shut it; reopening is
+# `VOLUNTEER_FORM_OPEN=true` and a restart. A stopgap pending a longer-term
+# decision about the endpoint.
+_VOLUNTEER_FORM_OPEN = env_bool("VOLUNTEER_FORM_OPEN", False)
+
+_VOLUNTEER_FORM_CLOSED_MESSAGE = (
+    "The volunteer form is closed. Thank you for your support! "
+    "Please email info@voteforjulia.com to get in touch."
+)
+
 
 def _origin_rejected(endpoint_name: str) -> bool:
     """Whether this submission came from a page the campaign does not control.
@@ -1322,6 +1333,11 @@ def deep_health_check():
 def send_email():
     if request.method == "OPTIONS":
         return ("", 204)
+
+    # First of all: a closed form has no use for the limiter's bookkeeping, and
+    # refusing here does no I/O at all.
+    if not _VOLUNTEER_FORM_OPEN:
+        return jsonify({"error": _VOLUNTEER_FORM_CLOSED_MESSAGE}), 410
 
     # Ahead of the limiter: a cross-site flood arrives on its victims'
     # addresses, so charging it to their buckets would spend real supporters'
