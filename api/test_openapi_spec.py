@@ -178,6 +178,8 @@ GENERATED_ERRORS = {
     # that quotes anything other than what app.py sends will not find an entry
     # here and falls through to the literal search, which fails.
     app_module._REFUSED_SUBMISSION_MESSAGE: lambda: app_module._REFUSED_SUBMISSION_MESSAGE,
+    # Composed across source lines for the same reason.
+    app_module._VOLUNTEER_FORM_CLOSED_MESSAGE: lambda: app_module._VOLUNTEER_FORM_CLOSED_MESSAGE,
 }
 
 _SOURCE = "\n".join(

@@ -77,3 +77,14 @@ def fresh_deep_health_cache():
     app_module._reset_deep_health_cache()
     yield
     app_module._reset_deep_health_cache()
+
+
+@pytest.fixture(autouse=True)
+def volunteer_form_open(monkeypatch):
+    """Run every test against an open volunteer form.
+
+    The form ships closed (`VOLUNTEER_FORM_OPEN` defaults to false), which would
+    turn every `/send-email` test into a test of the closed response. Tests of
+    the closed form re-patch it to False themselves.
+    """
+    monkeypatch.setattr(app_module, "_VOLUNTEER_FORM_OPEN", True)
